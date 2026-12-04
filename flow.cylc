@@ -17,5 +17,5 @@
         script = """
             export GIT_TERMINAL_PROMPT=0
             echo "Fetching and pulling updates into $HOME/rose-meta-github/um_meta"
-            git -C "$HOME/rose-meta-github/um_meta" pull --verbose --ff-only
+            git -C "$HOME/rose-meta-github/um_meta" pull --verbose --ff-only 2>&1
         """
