@@ -9,7 +9,7 @@
 [scheduling]
     cycling mode = {{ EXPT_CALENDAR }}
     initial cycle point = {{ EXPT_BASIS }}
-    final cycle point = +PT24H
+    final cycle point = +PT60M
     runahead limit = P3
 
     [[graph]]
@@ -22,6 +22,9 @@
             {% for repo in REPOS -%}
             git_pull_{{ repo }}[-PT1M]:succeed & @wall_clock => git_pull_{{ repo }}
             {% endfor %}
+        """
+        +PT3M/PT3M = """
+            housekeeping[-PT3M]:succeed & @wall_clock => housekeeping
         """
 
     [[queues]]
@@ -47,3 +50,7 @@
         [[[environment]]]
             REPO = {{ repo }}
     {% endfor %}
+
+    [[housekeeping]]
+        platform = localhost
+        script = rose task-run --app-key=housekeeping
