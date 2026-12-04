@@ -1,0 +1,21 @@
+[scheduler]
+    UTC mode = True
+
+[scheduling]
+    initial cycle point = now
+
+    [[graph]]
+        PT1M = "@wall_clock & git_pull[-PT1M]:start => git_pull"
+
+    [[queues]]
+        [[[default]]]
+            limit = 1
+
+[runtime]
+    [[git_pull]]
+    platform=localhost
+        script = """
+            export GIT_TERMINAL_PROMPT=0
+            echo "Fetching and pulling updates into $HOME/rose-meta-github/um_meta"
+            git -C "$HOME/rose-meta-github/um_meta" pull --verbose --ff-only
+        """
