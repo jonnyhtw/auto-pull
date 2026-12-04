@@ -1,21 +1,41 @@
+#!jinja2
+{% set EXPT_CALENDAR = EXPT_CALENDAR | default('gregorian') %}
+{% set EXPT_BASIS = EXPT_BASIS | default('now') %}
+{% set REPOS = ['um_meta', 'jules', 'moci', 'lfric_core','lfric_apps'] %}
+
 [scheduler]
     UTC mode = True
 
 [scheduling]
-    initial cycle point = now
+    cycling mode = {{ EXPT_CALENDAR }}
+    initial cycle point = {{ EXPT_BASIS }}
 
     [[graph]]
-        PT1M = "@wall_clock & git_pull[-PT1M]:start => git_pull"
+        T-00 = """
+            {% for repo in REPOS -%}
+            @wall_clock & git_pull_{{ repo }}[-PT1H]:start => git_pull_{{ repo }}
+            {% endfor %}
+        """
 
     [[queues]]
-        [[[default]]]
+        {% for repo in REPOS -%}
+        [[[{{ repo }}_queue]]]
+            members = git_pull_{{ repo }}
             limit = 1
+        {% endfor %}
 
 [runtime]
-    [[git_pull]]
-    platform=localhost
+    [[pull_repo]]
+        platform = localhost
         script = """
             export GIT_TERMINAL_PROMPT=0
-            echo "Fetching and pulling updates into $HOME/rose-meta-github/um_meta"
-            git -C "$HOME/rose-meta-github/um_meta" pull --verbose --ff-only 2>&1
+            echo "Fetching and pulling updates into $HOME/rose-meta-github/$REPO"
+            git -C "$HOME/rose-meta-github/$REPO" pull --verbose --ff-only 2>&1
         """
+
+    {% for repo in REPOS -%}
+    [[git_pull_{{ repo }}]]
+        inherit = pull_repo
+        [[[environment]]]
+            REPO = {{ repo }}
+    {% endfor %}
