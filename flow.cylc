@@ -9,11 +9,18 @@
 [scheduling]
     cycling mode = {{ EXPT_CALENDAR }}
     initial cycle point = {{ EXPT_BASIS }}
+    final cycle point = +PT24H
+    runahead limit = P3
 
     [[graph]]
-        T-00 = """
+        R1 = """
+            @wall_clock => {% for repo in REPOS -%}
+            git_pull_{{ repo }}{{ " & " if not loop.last }}
+            {%- endfor %}
+        """
+        +PT1M/PT1M = """
             {% for repo in REPOS -%}
-            @wall_clock & git_pull_{{ repo }}[-PT1H]:start => git_pull_{{ repo }}
+            git_pull_{{ repo }}[-PT1M]:succeed & @wall_clock => git_pull_{{ repo }}
             {% endfor %}
         """
 
