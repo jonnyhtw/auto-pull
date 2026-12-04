@@ -2,6 +2,7 @@
 {% set EXPT_CALENDAR = EXPT_CALENDAR | default('gregorian') %}
 {% set EXPT_BASIS = EXPT_BASIS | default('now') %}
 {% set REPOS = ['um_meta', 'jules', 'moci', 'lfric_core','lfric_apps'] %}
+{% set NUM_CYCLES = 10 %}
 
 [scheduler]
     UTC mode = True
@@ -9,7 +10,7 @@
 [scheduling]
     cycling mode = {{ EXPT_CALENDAR }}
     initial cycle point = {{ EXPT_BASIS }}
-    final cycle point = +PT60M
+    final cycle point = +PT{{ NUM_CYCLES }}M
     runahead limit = P3
 
     [[graph]]
