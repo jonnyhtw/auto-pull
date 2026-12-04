@@ -34,6 +34,7 @@
 [runtime]
     [[pull_repo]]
         platform = localhost
+        execution retry delays = PT1M, PT1M
         script = """
             export GIT_TERMINAL_PROMPT=0
             echo "Fetching and pulling updates into $HOME/rose-meta-github/$REPO"
