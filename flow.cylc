@@ -34,11 +34,11 @@
 [runtime]
     [[pull_repo]]
         platform = localhost
-        execution retry delays = PT1M, PT1M
+        execution retry delays = {% for i in range(10) %}PT1M{{ ", " if not loop.last }}{% endfor %}
         script = """
             export GIT_TERMINAL_PROMPT=0
             echo "Fetching and pulling updates into $HOME/rose-meta-github/$REPO"
-            git -C "$HOME/rose-meta-github/$REPO" pull --verbose --ff-only 2>&1
+            git -C "$HOME/rose-meta-github/$REPO" pull --ff-only 
         """
 
     {% for repo in REPOS -%}
