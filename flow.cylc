@@ -25,11 +25,11 @@
         """
 
     [[queues]]
-        {% for repo in REPOS -%}
-        [[[{{ repo }}_queue]]]
-            members = git_pull_{{ repo }}
+        [[[serial_queue]]]
+            members = {% for repo in REPOS -%}
+            git_pull_{{ repo }}{{ ", " if not loop.last }}
+            {%- endfor %}
             limit = 1
-        {% endfor %}
 
 [runtime]
     [[pull_repo]]
