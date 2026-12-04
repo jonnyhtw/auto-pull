@@ -24,9 +24,6 @@
             git_pull_{{ repo }}[-PT1M]:succeed & @wall_clock => git_pull_{{ repo }}
             {% endfor %}
         """
-        +PT3M/PT3M = """
-            housekeeping[-PT3M]:succeed & @wall_clock => housekeeping
-        """
 
     [[queues]]
         [[[serial_queue]]]
@@ -51,7 +48,3 @@
         [[[environment]]]
             REPO = {{ repo }}
     {% endfor %}
-
-    [[housekeeping]]
-        platform = localhost
-        script = rose task-run --app-key=housekeeping
