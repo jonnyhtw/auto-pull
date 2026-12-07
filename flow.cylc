@@ -1,7 +1,7 @@
 #!jinja2
 {% set EXPT_CALENDAR = EXPT_CALENDAR | default('gregorian') %}
 {% set EXPT_BASIS = EXPT_BASIS | default('now') %}
-{% set REPOS = ['um_meta', 'jules', 'moci', 'lfric_core','lfric_apps'] %}
+{% set REPOS = ['um_meta', 'jules', 'moci', 'lfric_core','lfric_apps','casim','gcom','monc','socrates','socrates-spectral','ukca'] %}
 {% set RUN_LENGTH = RUN_LENGTH | default('P1M') %}
 {% set RESUB = RESUB | default((1, 'H')) %}
 {% set RETRY_DELAY = RETRY_DELAY | default('PT1M') %}
