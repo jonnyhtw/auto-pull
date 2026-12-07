@@ -63,14 +63,21 @@
                     exit 1
                 fi
             done
+            removed=0
             for ((i=0; i<${#cycles[@]}-3; i++)); do
                 path=${cycles[i]}
                 cycle=${path##*/}
                 if [[ "$cycle" < "$CYLC_TASK_CYCLE_POINT" ]] && ! grep -Fxq -- "$cycle" <<< "$active_cycles"; then
                     echo "Removing job logs for cycle $cycle"
                     rm -r -- "$path" || exit 1
+                    removed=$((removed + 1))
                 fi
             done
+            if ((removed == 0)); then
+                echo "No job logs needed removing."
+            else
+                echo "Housekeeping removed logs for $removed cycle(s)."
+            fi
             {% endraw %}
         """
 

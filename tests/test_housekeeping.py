@@ -48,6 +48,8 @@ class HousekeepingTest(unittest.TestCase):
         result = self.run_housekeeping(self.cycles[-1])
 
         self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Removing job logs for cycle " + self.cycles[1], result.stdout)
+        self.assertIn("Housekeeping removed logs for 2 cycle(s).", result.stdout)
         self.assertEqual(
             {path.name for path in self.job_dir.iterdir()},
             {self.cycles[0], *self.cycles[-3:]},
@@ -76,6 +78,13 @@ class HousekeepingTest(unittest.TestCase):
         result = self.run_housekeeping(self.cycles[-1])
 
         self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(len(list(self.job_dir.iterdir())), 6)
+
+    def test_reports_when_no_logs_need_removing(self):
+        result = self.run_housekeeping(self.cycles[0])
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("No job logs needed removing.", result.stdout)
         self.assertEqual(len(list(self.job_dir.iterdir())), 6)
 
 
