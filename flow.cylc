@@ -2,7 +2,7 @@
 {% set EXPT_CALENDAR = EXPT_CALENDAR | default('gregorian') %}
 {% set EXPT_BASIS = EXPT_BASIS | default('now') %}
 {% set REPOS = ['um_meta', 'jules', 'moci', 'lfric_core','lfric_apps','casim','gcom','monc','socrates','socrates-spectral','ukca'] %}
-{% set RUN_LENGTH = RUN_LENGTH | default('P1M') %}
+{% set RUN_LENGTH = RUN_LENGTH | default('PT1H') %}
 {% set RESUB = RESUB | default((1, 'M')) %}
 {% set RETRY_DELAY = RETRY_DELAY | default('PT1M') %}
 {% set NUM_RETRIES = NUM_RETRIES | default(10) %}
@@ -41,11 +41,12 @@
             members = {% for repo in REPOS -%}
             git_pull_{{ repo }}{{ ", " if not loop.last }}
             {%- endfor %}
-            limit = {{ REPOS | length + 1 }}
+            limit = 2
 
 [runtime]
     [[housekeeping]]
         platform = localhost
+        execution retry delays = {% for i in range(NUM_RETRIES) %}{{ RETRY_DELAY }}{{ ", " if not loop.last }}{% endfor %}
         script = true
         post-script = """
             {% raw %}
@@ -68,15 +69,17 @@
                 path=${cycles[i]}
                 cycle=${path##*/}
                 if [[ "$cycle" < "$CYLC_TASK_CYCLE_POINT" ]] && ! grep -Fxq -- "$cycle" <<< "$active_cycles"; then
-                    echo "Removing job logs for cycle $cycle"
                     rm -r -- "$path" || exit 1
+                    echo "Tidied job logs for cycle $cycle"
                     removed=$((removed + 1))
                 fi
             done
             if ((removed == 0)); then
                 echo "No job logs needed removing."
+            elif ((removed == 1)); then
+                echo "Housekeeping removed logs for 1 cycle."
             else
-                echo "Housekeeping removed logs for $removed cycle(s)."
+                echo "Housekeeping removed logs for $removed cycles."
             fi
             {% endraw %}
         """

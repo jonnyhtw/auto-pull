@@ -48,8 +48,9 @@ class HousekeepingTest(unittest.TestCase):
         result = self.run_housekeeping(self.cycles[-1])
 
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("Removing job logs for cycle " + self.cycles[1], result.stdout)
-        self.assertIn("Housekeeping removed logs for 2 cycle(s).", result.stdout)
+        self.assertIn("Tidied job logs for cycle " + self.cycles[1], result.stdout)
+        self.assertIn("Tidied job logs for cycle " + self.cycles[2], result.stdout)
+        self.assertIn("Housekeeping removed logs for 2 cycles.", result.stdout)
         self.assertEqual(
             {path.name for path in self.job_dir.iterdir()},
             {self.cycles[0], *self.cycles[-3:]},
@@ -63,6 +64,16 @@ class HousekeepingTest(unittest.TestCase):
             {path.name for path in self.job_dir.iterdir()},
             set(self.cycles[1:]),
         )
+
+    def test_reports_one_tidied_cycle_in_singular(self):
+        with sqlite3.connect(self.run_dir / "log" / "db") as db:
+            db.executemany("INSERT INTO task_pool VALUES (?)", [(cycle,) for cycle in self.cycles[:2]])
+
+        result = self.run_housekeeping(self.cycles[-1])
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Tidied job logs for cycle " + self.cycles[2], result.stdout)
+        self.assertIn("Housekeeping removed logs for 1 cycle.", result.stdout)
 
     def test_unexpected_entry_stops_cleanup(self):
         (self.job_dir / "unexpected").mkdir()

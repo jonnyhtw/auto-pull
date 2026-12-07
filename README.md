@@ -4,8 +4,8 @@ A Cylc 8 workflow that pulls updates into `~/rose-meta-github/um_meta` and
 `~/rose-meta-github/jules` on the hour (UTC). Pulls are fast-forward only and
 will fail rather than merge divergent history. Git authentication must work
 without interactive prompts, and each checkout must have a configured upstream.
-Each task waits for its previous cycle to succeed. A shared queue allows up to
-one more concurrent task than the number of repositories.
+Each task waits for its previous cycle to succeed. A shared queue runs one
+pull task at a time.
 The task logs show a message before each pull and Git's verbose output,
 including fetch details even when the checkout is already up to date.
 
