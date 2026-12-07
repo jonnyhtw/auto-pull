@@ -16,6 +16,11 @@ calendar or initial cycle point is needed. The workflow requires a
 date-time calendar for its wall-clock trigger. The first cycle is at or
 after the initial cycle point.
 
+Set `RESUB` in `flow.cylc` to change the cycle interval and workflow duration
+together. It is an amount and ISO 8601 unit, defaulting to `(1, 'D')` for one
+day; for example, `(2, 'H')` runs every two hours. `NUM_CYCLES` controls the
+number of intervals. Failed tasks still retry hourly.
+
 From this directory, install and start the workflow:
 
 ```sh
