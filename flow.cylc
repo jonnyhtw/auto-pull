@@ -3,7 +3,7 @@
 {% set EXPT_BASIS = EXPT_BASIS | default('now') %}
 {% set REPOS = ['um_meta', 'jules', 'moci', 'lfric_core','lfric_apps','casim','gcom','monc','socrates','socrates-spectral','ukca'] %}
 {% set RUN_LENGTH = RUN_LENGTH | default('P1M') %}
-{% set RESUB = RESUB | default((1, 'H')) %}
+{% set RESUB = RESUB | default((1, 'M')) %}
 {% set RETRY_DELAY = RETRY_DELAY | default('PT1M') %}
 {% set NUM_RETRIES = NUM_RETRIES | default(10) %}
 {% set RESUB_PREFIX = 'PT' if RESUB[1] in ('H', 'M', 'S') else 'P' %}
@@ -23,11 +23,17 @@
             @wall_clock => {% for repo in REPOS -%}
             git_pull_{{ repo }}{{ " & " if not loop.last }}
             {%- endfor %}
+            {% for repo in REPOS -%}
+            git_pull_{{ repo }}:finish{{ " & " if not loop.last }}
+            {%- endfor %} => housekeeping
         """
         +{{ RESUB_INTERVAL }}/{{ RESUB_INTERVAL }} = """
             {% for repo in REPOS -%}
-            git_pull_{{ repo }}[-{{ RESUB_INTERVAL }}]:succeed & @wall_clock => git_pull_{{ repo }}
+            git_pull_{{ repo }}[-{{ RESUB_INTERVAL }}]:succeed? & @wall_clock => git_pull_{{ repo }}
             {% endfor %}
+            {% for repo in REPOS -%}
+            git_pull_{{ repo }}:finish{{ " & " }}
+            {%- endfor %}housekeeping[-{{ RESUB_INTERVAL }}]:succeed => housekeeping
         """
 
     [[queues]]
@@ -38,6 +44,36 @@
             limit = {{ REPOS | length + 1 }}
 
 [runtime]
+    [[housekeeping]]
+        platform = localhost
+        script = true
+        post-script = """
+            {% raw %}
+            export LC_ALL=C
+            job_dir="$CYLC_WORKFLOW_RUN_DIR/log/job"
+            [[ -d "$job_dir" ]] || { echo "Missing job log directory: $job_dir" >&2; exit 1; }
+            active_cycles=$(sqlite3 -readonly "$CYLC_WORKFLOW_RUN_DIR/log/db" \
+                'SELECT DISTINCT cycle FROM task_pool') || exit 1
+            shopt -s nullglob
+            cycles=("$job_dir"/*)
+            for path in "${cycles[@]}"; do
+                cycle=${path##*/}
+                if [[ -L "$path" || ! -d "$path" || ! "$cycle" =~ ^[0-9]{8}T[0-9]{4}([0-9]{2})?Z$ ]]; then
+                    echo "Unexpected job log entry: $path" >&2
+                    exit 1
+                fi
+            done
+            for ((i=0; i<${#cycles[@]}-3; i++)); do
+                path=${cycles[i]}
+                cycle=${path##*/}
+                if [[ "$cycle" < "$CYLC_TASK_CYCLE_POINT" ]] && ! grep -Fxq -- "$cycle" <<< "$active_cycles"; then
+                    echo "Removing job logs for cycle $cycle"
+                    rm -r -- "$path" || exit 1
+                fi
+            done
+            {% endraw %}
+        """
+
     [[pull_repo]]
         platform = localhost
         execution retry delays = {% for i in range(NUM_RETRIES) %}{{ RETRY_DELAY }}{{ ", " if not loop.last }}{% endfor %}

@@ -26,6 +26,12 @@ failed-task retries as an ISO 8601 duration; it defaults to `PT1M` (one minute)
 and can also be overridden with `--set`. `NUM_RETRIES` controls the number of
 retries, defaults to 10, and can likewise be overridden with `--set`.
 
+The housekeeping task runs after every pull task in its cycle has finished,
+whether it succeeded or failed. It removes older `log/job/<cycle point>`
+directories, retaining the three newest and any with active tasks. Scheduler
+and other workflow logs are not removed. Housekeeping requires `sqlite3` on
+localhost to identify active cycles.
+
 From this directory, install and start the workflow:
 
 ```sh
