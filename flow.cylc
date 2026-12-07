@@ -2,11 +2,12 @@
 {% set EXPT_CALENDAR = EXPT_CALENDAR | default('gregorian') %}
 {% set EXPT_BASIS = EXPT_BASIS | default('now') %}
 {% set REPOS = ['um_meta', 'jules', 'moci', 'lfric_core','lfric_apps'] %}
-{% set NUM_CYCLES = 10 %}
-{% set RESUB = RESUB | default((1, 'M')) %}
+{% set RUN_LENGTH = RUN_LENGTH | default('P1M') %}
+{% set RESUB = RESUB | default((1, 'H')) %}
+{% set RETRY_DELAY = RETRY_DELAY | default('PT1M') %}
+{% set NUM_RETRIES = NUM_RETRIES | default(10) %}
 {% set RESUB_PREFIX = 'PT' if RESUB[1] in ('H', 'M', 'S') else 'P' %}
 {% set RESUB_INTERVAL = RESUB_PREFIX ~ RESUB[0] ~ RESUB[1] %}
-{% set WORKFLOW_DURATION = RESUB_PREFIX ~ (NUM_CYCLES * RESUB[0]) ~ RESUB[1] %}
 
 [scheduler]
     UTC mode = True
@@ -14,8 +15,8 @@
 [scheduling]
     cycling mode = {{ EXPT_CALENDAR }}
     initial cycle point = {{ EXPT_BASIS }}
-    final cycle point = +{{ WORKFLOW_DURATION }}
-    runahead limit = P3
+    final cycle point = +{{ RUN_LENGTH }}
+    runahead limit = P5
 
     [[graph]]
         R1 = """
@@ -23,7 +24,7 @@
             git_pull_{{ repo }}{{ " & " if not loop.last }}
             {%- endfor %}
         """
-        R1/+{{ RESUB_INTERVAL }}/{{ RESUB_INTERVAL }} = """
+        +{{ RESUB_INTERVAL }}/{{ RESUB_INTERVAL }} = """
             {% for repo in REPOS -%}
             git_pull_{{ repo }}[-{{ RESUB_INTERVAL }}]:succeed & @wall_clock => git_pull_{{ repo }}
             {% endfor %}
@@ -34,12 +35,12 @@
             members = {% for repo in REPOS -%}
             git_pull_{{ repo }}{{ ", " if not loop.last }}
             {%- endfor %}
-            limit = 1
+            limit = {{ REPOS | length + 1 }}
 
 [runtime]
     [[pull_repo]]
         platform = localhost
-        execution retry delays = {% for i in range(10) %}PT1H{{ ", " if not loop.last }}{% endfor %}
+        execution retry delays = {% for i in range(NUM_RETRIES) %}{{ RETRY_DELAY }}{{ ", " if not loop.last }}{% endfor %}
         script = """
             export GIT_TERMINAL_PROMPT=0
             echo "Fetching and pulling updates into $HOME/rose-meta-github/$REPO"
